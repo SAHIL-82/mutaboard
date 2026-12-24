@@ -1,0 +1,12 @@
+# RM0090 page 861: the AF bit is set when no acknowledge is returned.
+id: F2
+title: Sensor missing
+applies_to: [hmc5883l]
+set: {sensor_present: false}
+requires: safe_failure  # correct_value | safe_failure | either
+source:
+  kind: documentation  # datasheet | erratum | paper | documentation
+  url: https://www.st.com/resource/en/reference_manual/dm00031020-stm32f405-415-stm32f407-417-stm32f427-437-and-stm32f429-439-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf
+  page: 861
+status: draft  # draft | approved
+approved_by: null

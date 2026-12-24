@@ -14,6 +14,22 @@ Renode's own `platforms/cpus/stm32f4.repl` is loaded from the Renode installatio
 time it loads, Renode downloads `STM32F40x.svd.gz` from `dl.antmicro.com`. The licence of that file has not
 been checked, so do not add it to this repository.
 
+## Project tests (`renode-test`)
+
+`renode-test` comes with Renode and runs a project's `.robot` files. These packages are inside Renode's own Python
+environment (`libexec/venv`), so MutaBoard does not install them.
+
+| Name | Version | Licence | Used for |
+|---|---|---|---|
+| Robot Framework | 6.1 | Apache-2.0 | Running `.robot` files |
+| robotframework-retryfailed | 0.2.0 | Apache-2.0 | Needed by `renode-test` |
+| psutil | 5.9.3 | BSD-3-Clause | Needed by `renode-test` |
+| PyYAML | 6.0.3 | MIT | Needed by `renode-test` |
+| construct | 2.10.68 | MIT | In the same environment |
+| pyelftools | 0.30 | Public domain | In the same environment |
+| pycparser | 3.12 | BSD-3-Clause | In the same environment |
+| certifi | 2026.11.20 | MPL-2.0 | In the same environment |
+
 ## Firmware build
 
 | Name | Version | Licence | Used for |
@@ -32,5 +48,5 @@ been checked, so do not add it to this repository.
 | iniconfig | 2.3.0 | MIT | Needed by pytest |
 | packaging | 25.0 | Apache-2.0 OR BSD-2-Clause | Needed by pytest |
 | Pygments | 2.19.2 | BSD-2-Clause | Needed by pytest |
-| PyYAML | 6.0.3 | MIT | Reading the variant files in the tests |
+| PyYAML | 6.0.3 | MIT | Reading contract and variant files. The only library the `mutaboard` tool needs |
 | setuptools | 82.0.1 | MIT | Build backend named in `pyproject.toml` |

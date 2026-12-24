@@ -3,8 +3,8 @@
 MutaBoard runs STM32F4 firmware in Renode against variants of a sensor's hardware, and reports which
 hardware problems the firmware handles and which ones the project's own tests miss.
 
-**Status:** Milestone M0 (Setup). Work on one milestone at a time, then stop for review. Do not commit or
-push until the user has reviewed.
+**Status:** M0 (Setup) and M1 (First flip) are complete. M2 (Core tool) is complete and waiting for review. M3 has not
+started. Work on one milestone at a time, then stop for review. Do not commit or push until the user has reviewed.
 
 ## Fixed Decisions
 
@@ -41,6 +41,13 @@ push until the user has reviewed.
 - Escape rate = escaped / (caught + escaped). If nothing broke, show "no failures to catch", not 0%.
 - Chip rule findings (R1–R4) appear beside the verdicts and never change the two scores.
 - Only variants with `status: approved` count towards the scores.
+- Draft variants still run and are listed, but they change neither the scores nor the exit code.
+- Only the user approves a variant. Never set `status: approved` or `approved_by` without being told to.
+- V1 is always the opposite of the reference part: lock on when the reference has no lock (`reference_part: clone`), lock off
+  when `reference_part: genuine`. The runner does this, whatever `output_lock` says in `variants/V1.yaml`.
+- V4 uses 2 output periods for the first result (133 ms at 15 Hz, datasheet p. 14). The reference uses 1 (67 ms, p. 18). The
+  datasheet gives no maximum conversion time.
+- A run is also inconclusive when a fault never happened during it, or when it ended too soon after the fault to judge.
 
 ## Engineering & Verification Rules (Apply in Every Session)
 
@@ -50,7 +57,26 @@ push until the user has reviewed.
 - If anything in the specification is unclear or looks wrong, stop and ask instead of guessing.
 - Never add features, chips, sensors, or cloud services outside the master specification.
 
-## Reference File Formats (Do Not Implement Until M2, Do Not Rename Fields)
+## Project Test Rule
+
+A project's `.robot` file must load its board from the Robot variable `${MUTABOARD_BOARD}`, with its normal board as the
+default. The runner sets that variable to a changed board for each variant. `mutaboard validate` refuses tests without it.
+
+```robot
+*** Variables ***
+${MUTABOARD_BOARD}    ${CURDIR}/board.resc
+
+*** Test Cases ***
+Heading Is Printed
+    Execute Command           include "${MUTABOARD_BOARD}"
+    Create Terminal Tester    sysbus.usart2    timeout=2
+    Wait For Line On Uart     content=HEADING=45.0
+```
+
+## File Formats (Field Names Frozen at the End of M2)
+
+The field names of the contract, the variant and the result are frozen. Do not rename, add or remove any. Text that has no
+field in the result (titles, sources, reasons) goes to `results/work/details.json`, which is not a frozen format.
 
 Behaviour contract (`contract.yaml`):
 
@@ -116,24 +142,29 @@ Result (`results/result.json`):
 }
 ```
 
-## CLI Commands (Do Not Implement Until M2)
+## CLI Commands
 
 - `mutaboard validate contract.yaml` — Checks the contract and that all files exist
 - `mutaboard variants --sensor hmc5883l` — Lists the variants and their sources
 - `mutaboard run contract.yaml --out results/` — Runs the reference part, then every variant
 - `mutaboard run contract.yaml --only V3` — Runs one variant
 - `mutaboard report results/ --html` — Writes a readable report
-- Exit codes: `0` = nothing escaped, `1` = at least one failure escaped, `2` = tool could not finish.
+- Exit codes: `0` = nothing escaped, `1` = at least one failure escaped, `2` = tool could not finish (this includes a failed
+  reference run, and a run where every result is inconclusive).
 
-## Working Commands (M0)
+## Working Commands
 
 Run from the repository root:
 
 ```sh
+pip install -e .                     # once: installs the `mutaboard` command
+make -C firmware/compass             # build a sample before running it
+mutaboard run firmware/compass/contract.yaml --out results/
+mutaboard report results/ --html
 make -C firmware/hello_serial        # build the ELF
 renode --plain --disable-gui --console platforms/stm32f4_m0.resc -e quit </dev/null   # one headless run
 cat firmware/hello_serial/build/serial.txt                                            # its serial output
-pytest -v                            # all tests
+pytest -v                            # all tests, about 4 minutes, one Renode process at a time
 ```
 
 ## Renode Facts Checked on This Machine (1.17.1)
@@ -142,4 +173,14 @@ pytest -v                            # all tests
 - Renode exits with status 0 even when a script command fails. Always check the output as well as the status.
 - `CreateFileBackend` never overwrites: it renames an existing file to `<name>.1` first.
 - `renode` is a shell script that starts .NET as a child. To stop it on a timeout, kill the whole process group.
+- A failing script does not stop later `-e` commands. So the runner's scripts end with `echo "MUTABOARD RUN COMPLETE"`, and
+  only that line proves that everything ran.
+- Quote paths (`include "/a b/x.resc"`). A script path given directly on the command line breaks on a space.
+- `log-timestamps-type = Virtual` in a `--config` file stamps every log line with simulated time.
+- `sysbus LogAllPeripheralsAccess true` records register names, values and the program counter. Firmware that reads two
+  registers in turn with no pause defeats the merging of repeated lines (533 MB for 3 s), so the runner stops at 200 MB.
+- `i2c1` in `stm32f4.repl` is `I2C.STM32F1_I2C`. A sensor object cannot refuse a transfer or hold `BUSY`, so F1, F2, V2 and
+  F3 use `SetHookBeforePeripheralWrite` and `SetHookAfterPeripheralRead` from C#.
+- Renode's Robot keywords read `NAME=text` as a named argument. Write `content=HEADING=45.0`.
+- `renode-test` uses its own Robot Framework, passes `--variable NAME:value` on, and writes `robot_output.xml`.
 - `platforms/cpus/stm32f4.repl` downloads an SVD file the first time it loads, then uses a local cache. A new machine needs internet access for its first run.

@@ -1,0 +1,20 @@
+# What correct behaviour means for this firmware. All times are simulated time.
+version: 1
+name: compass-poll-forever
+firmware: build/compass_poll_forever.elf
+board: stm32f4
+sensor: {model: hmc5883l, reference_part: genuine, bus: i2c1}  # genuine | clone
+tests: tests/compass.robot
+observe:
+  heading: {from: uart, port: usart2, pattern: 'HEADING=(\d+\.\d)'}
+  error: {from: uart, port: usart2, pattern: 'ERR=(\w+)'}
+scenarios:
+  - id: turn
+    run_ms: 3000
+    steps:
+      - {at_ms: 0, set: {heading_deg: 0}}
+      - {at_ms: 1000, set: {heading_deg: 90}}
+expect:
+  correct_value: {signal: heading, truth: heading_deg, tolerance: 5, within_ms: 500}
+  safe_failure: {signal: error, within_ms: 1000, no_new: heading}
+  no_hang: {max_silence_ms: 1500}

@@ -7,5 +7,5 @@ source:
   kind: documentation  # datasheet | erratum | paper | documentation
   url: https://docs.paparazziuav.org/latest/module__mag_qmc5883l.html
   page: null
-status: draft  # draft | approved
-approved_by: null
+status: approved  # draft | approved
+approved_by: Sahil Dagar

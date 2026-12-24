@@ -1,0 +1,13 @@
+# Page 16: RDY is set when data is written to all six data registers. So here no data is
+# ever written. (In V3 the data is good and only the status register is broken.)
+id: D2
+title: Data-ready flag never sets
+applies_to: [hmc5883l]
+set: {measurement_finishes: false}
+requires: safe_failure  # correct_value | safe_failure | either
+source:
+  kind: datasheet  # datasheet | erratum | paper | documentation
+  url: https://www.farnell.com/datasheets/1683374.pdf
+  page: 16
+status: draft  # draft | approved
+approved_by: null

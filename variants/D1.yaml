@@ -1,0 +1,12 @@
+# Page 15: a data register holds -4096 when the reading overflows.
+id: D1
+title: Reading is out of range
+applies_to: [hmc5883l]
+set: {overflow_at_ms: 500}
+requires: safe_failure  # correct_value | safe_failure | either
+source:
+  kind: datasheet  # datasheet | erratum | paper | documentation
+  url: https://www.farnell.com/datasheets/1683374.pdf
+  page: 15
+status: draft  # draft | approved
+approved_by: null

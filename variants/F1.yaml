@@ -1,0 +1,13 @@
+# Page 18: on the 9th clock pulse the sensor issues the ACK "(or NACK)".
+# correct_value: after one refused transfer the firmware has to recover.
+id: F1
+title: One transfer is refused (NACK)
+applies_to: [hmc5883l]
+set: {nack_at_ms: 500}
+requires: correct_value  # correct_value | safe_failure | either
+source:
+  kind: datasheet  # datasheet | erratum | paper | documentation
+  url: https://www.farnell.com/datasheets/1683374.pdf
+  page: 18
+status: draft  # draft | approved
+approved_by: null

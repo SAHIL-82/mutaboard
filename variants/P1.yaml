@@ -1,0 +1,14 @@
+# Page 10: single measurement is the default power-up mode, so the sensor measures once and
+# then stops. Pages 12 to 14 give the default settings. The page describes what a restart
+# does, not how often restarts happen.
+id: P1
+title: Sensor resets while running and loses its settings
+applies_to: [hmc5883l]
+set: {reset_at_ms: 500}
+requires: correct_value  # correct_value | safe_failure | either
+source:
+  kind: datasheet  # datasheet | erratum | paper | documentation
+  url: https://www.farnell.com/datasheets/1683374.pdf
+  page: 10
+status: draft  # draft | approved
+approved_by: null

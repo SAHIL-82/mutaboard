@@ -7,13 +7,17 @@ name = "mutaboard"
 version = "0.0.0"
 description = "Tests STM32F4 firmware against hardware variants in Renode"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["pyyaml>=6"]
+
+[project.scripts]
+mutaboard = "mutaboard.cli:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=9", "pyyaml>=6"]
+dev = ["pytest>=9"]
 
 [tool.setuptools]
 packages = ["mutaboard"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]

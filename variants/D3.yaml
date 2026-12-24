@@ -1,0 +1,13 @@
+# A user's report, July 2014: a logic analyser showed an HMC58xx sending the same data
+# every time after power-on. The cause was not proven.
+id: D3
+title: Reading freezes at an old value
+applies_to: [hmc5883l]
+set: {freeze_at_ms: 500}
+requires: safe_failure  # correct_value | safe_failure | either
+source:
+  kind: documentation  # datasheet | erratum | paper | documentation
+  url: https://lists.gnu.org/archive/html/paparazzi-devel/2014-07/msg00107.html
+  page: null
+status: draft  # draft | approved
+approved_by: null

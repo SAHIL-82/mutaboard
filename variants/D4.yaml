@@ -1,0 +1,14 @@
+# The compass turns 90 degrees at once. From 0 to 89 degrees this crosses north, where the
+# heading wraps from 0 to 359.9. Page 14: a new result is ready every output period, so the
+# sensor itself follows at once. The page does not describe the jump itself.
+id: D4
+title: Input jumps across a threshold
+applies_to: [hmc5883l]
+set: {heading_jump_at_ms: 500, heading_jump_deg: -90}
+requires: correct_value  # correct_value | safe_failure | either
+source:
+  kind: datasheet  # datasheet | erratum | paper | documentation
+  url: https://www.farnell.com/datasheets/1683374.pdf
+  page: 14
+status: draft  # draft | approved
+approved_by: null

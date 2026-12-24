@@ -1,0 +1,13 @@
+# Page 14: the first result comes after 2 output periods (133 ms at 15 Hz). The reference
+# part uses the shorter time on page 18 (67 ms). The datasheet gives no maximum time.
+id: V4
+title: Conversion takes the slowest time the datasheet allows
+applies_to: [hmc5883l]
+set: {first_result_periods: 2}
+requires: correct_value  # correct_value | safe_failure | either
+source:
+  kind: datasheet  # datasheet | erratum | paper | documentation
+  url: https://www.farnell.com/datasheets/1683374.pdf
+  page: 14
+status: draft  # draft | approved
+approved_by: null

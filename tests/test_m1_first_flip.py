@@ -134,9 +134,9 @@ def test_variant_file_has_the_required_fields(variant_id, setting, requires, kin
     assert variant["requires"] == requires
     assert variant["source"]["kind"] == kind
     assert variant["source"]["url"].startswith("https://")
-    # Only a person may approve a variant.
-    assert variant["status"] == "draft"
-    assert variant["approved_by"] is None
+    # Approved by the user at the start of M2.
+    assert variant["status"] == "approved"
+    assert variant["approved_by"] == "Sahil Dagar"
 
 
 # 2. Firmware builds

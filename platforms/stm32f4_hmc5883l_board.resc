@@ -1,0 +1,12 @@
+:name: MutaBoard STM32F4 board with HMC5883L, for the runner
+:description: Builds the board and loads the firmware. It does not start the simulation.
+
+# MutaBoard's runner writes one small script per hardware change. That script sets $elf,
+# includes this file, then sets the switches of the sensor. The contract run and the
+# project's own tests both load that same script, so both see the same hardware.
+
+include $ORIGIN/../models/HMC5883L.cs
+
+mach create "board"
+machine LoadPlatformDescription $ORIGIN/stm32f4_hmc5883l.repl
+sysbus LoadELF $elf

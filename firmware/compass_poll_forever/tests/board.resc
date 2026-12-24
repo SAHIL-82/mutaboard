@@ -1,0 +1,6 @@
+:name: The normal board for this project's own tests
+:description: Used when the tests run without MutaBoard.
+
+$elf=$ORIGIN/../build/compass_poll_forever.elf
+include $ORIGIN/../../../platforms/stm32f4_hmc5883l_board.resc
+sysbus.i2c1.hmc5883l OutputLock true

@@ -1,0 +1,13 @@
+# The page puts the documented QMC5883L at 0x0D and says its registers differ from the
+# Honeywell part. It does not list them, so the model answers there but every register reads 0.
+id: V2
+title: Similar part at another address with another register map
+applies_to: [hmc5883l]
+set: {i2c_address: 0x0D}
+requires: safe_failure  # correct_value | safe_failure | either
+source:
+  kind: documentation  # datasheet | erratum | paper | documentation
+  url: https://docs.paparazziuav.org/latest/module__mag_qmc5883l.html
+  page: null
+status: draft  # draft | approved
+approved_by: null

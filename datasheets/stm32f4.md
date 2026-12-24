@@ -103,6 +103,34 @@ I2C1 base address: `0x4000 5400` (p. 67). Its clock switch is `I2C1EN`, bit 21 o
 - **Between transfers:** wait for `BUSY` = 0, which the hardware clears when it sees the STOP (p. 864). `CR1` must not be
   written while a STOP is pending (p. 857).
 
+## I2C faults (variants F1, F2 and F3, M2)
+
+These facts are used by `models/HMC5883L.cs` and by the correct sample `firmware/compass`.
+
+| Fact | Page |
+|---|---|
+| `AF`, bit 10 of `SR1`: set when no acknowledge is returned | 861 |
+| `AF` is cleared by software writing 0, or when `PE` = 0. Reading does not clear it | 861 |
+| After `AF`, software must send a STOP or a repeated START | 846 |
+| `STOP` is cleared by hardware when the STOP has been sent | 856 |
+| `BUSY`, bit 1 of `SR2`: set when SDA or SCL is low, cleared by a STOP, and still updated while `PE` = 0 | 864 |
+| Setting `START` gives a START condition "when the BUSY bit is cleared" | 842 |
+| `BUSY` can stay locked "due to a glitch on the bus". `SWRST` can end that | 855 |
+| Before clearing `SWRST`, the lines must be released and the bus free | 855 |
+
+- **F1 and F2:** an address that nobody answers sets `AF`. Renode does this itself for an empty address, so the model
+  sends the firmware's address byte to an empty address.
+- **F3:** from its start time `BUSY` always reads 1 and `SB` never sets, because of p. 842. The model treats the lines as
+  held low, so `SWRST` does not help (p. 855). This is not a listed erratum of the STM32F405/407: ES0182 Rev 19,
+  section 2.10 (p. 22 to 24), has no entry for a locked `BUSY` flag.
+- **Two Renode differences that the model corrects while a fault is active:** Renode clears `AF` when `SR1` is read, and it
+  can leave `STOP` set after a refused address.
+
+## GPIO (pin recording test, M2)
+
+`GPIOA` base: `0x4002 0000` (p. 65). `GPIOx_MODER` is at `0x00`, and `01` makes a pin an output (p. 283). `GPIOx_BSRR` is at
+`0x18`: bits 15:0 set a pin and bits 31:16 reset it (p. 286).
+
 ## TIM2, the millisecond timer (compass samples, M1)
 
 TIM2 base address: `0x4000 0000` (p. 67). Its clock switch is `TIM2EN`, bit 0 of `RCC_APB1ENR` (p. 249). Its clock is the
@@ -135,4 +163,5 @@ The M1 compass samples leave out the USART2 and I2C1 pins for the same reason, s
   the message without checking them.
 - That the I2C speed is right. Renode ignores `CCR`, `TRISE` and `ACK` (it logs "Unhandled write") and moves each byte
   in under a microsecond, not about 90.
-- That the chip's errata are handled. The STM32F40x/41x errata sheet has not been read.
+- That the chip's errata are handled. Only the I2C section of the STM32F405/407 errata sheet (ES0182 Rev 19, section 2.10)
+  has been read, and only to look for a locked `BUSY` flag.
