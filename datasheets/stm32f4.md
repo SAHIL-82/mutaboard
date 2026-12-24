@@ -1,6 +1,6 @@
 # STM32F4 facts used by the firmware
 
-Every address, offset and bit in `firmware/hello_serial/` is listed here with the page it came from.
+Every STM32F4 address, offset and bit in `firmware/` is listed here with the page it came from.
 
 **Source:** STMicroelectronics RM0090 Rev 23 (November 2026), "STM32F405/415, STM32F407/417, STM32F427/437 and
 STM32F429/439 advanced Arm-based 32-bit MCUs, Reference manual".
@@ -71,7 +71,53 @@ USART2 base address: `0x4000 4400` (p. 67).
   (Table 137, p. 977). The encoding method is on p. 974: whole part 8, fraction 0.6875 x 16 = 11 (`0xB`), so
   `USART_BRR = 0x8B`.
 
-## NOTE: GPIO pin setup is left out of M0
+## I2C1 (compass samples, M1)
+
+I2C1 base address: `0x4000 5400` (p. 67). Its clock switch is `I2C1EN`, bit 21 of `RCC_APB1ENR` (p. 246).
+
+| Register | Offset | Bits used | Page |
+|---|---|---|---|
+| `I2C_CR1` control 1 | `0x00` | | 855 (27.6.1) |
+| | | 0 `PE`: I2C on | 857 |
+| | | 8 `START`, 9 `STOP`, 10 `ACK` | 856 |
+| `I2C_CR2` control 2 | `0x04` | 5:0 `FREQ`: APB1 clock in MHz | 857, 858 |
+| `I2C_DR` data | `0x10` | 7:0, the byte | 860 (27.6.5) |
+| `I2C_SR1` status 1 | `0x14` | | 860 (27.6.6) |
+| | | 0 `SB`: START sent | 863 |
+| | | 1 `ADDR`: address sent and accepted | 863 |
+| | | 2 `BTF`: byte transfer finished | 863 |
+| | | 6 `RxNE`: a byte has arrived | 862 |
+| | | 7 `TxE`: ready for the next byte | 862 |
+| `I2C_SR2` status 2 | `0x18` | 1 `BUSY`: bus in use | 863, 864 |
+| `I2C_CCR` clock | `0x1C` | 11:0 `CCR` | 865 (27.6.8) |
+| `I2C_TRISE` rise time | `0x20` | 5:0 `TRISE` | 866 (27.6.9) |
+
+- **Set-up order:** `CR2`, `CCR`, `TRISE`, then `PE` (p. 842). `CCR` and `TRISE` may only change while `PE` = 0
+  (p. 865, 866).
+- **100 kHz from 16 MHz:** one clock tick is 62.5 ns. SCL is high for `CCR` ticks and low for `CCR` ticks (p. 865), so
+  5000 ns / 62.5 ns gives `CCR = 80`. The longest rise time is 1000 ns, so `TRISE = 1000 / 62.5 + 1 = 17` (p. 866).
+- **Sending:** START, address, then bytes (p. 842 to 844, Figure 243). `ADDR` is cleared by reading `SR1` then `SR2`
+  (p. 863).
+- **Receiving:** clear `ACK` and set `STOP` before the last byte (p. 844). For a single byte, clear `ACK` before clearing
+  `ADDR` (p. 844, 845). This has to happen before the byte finishes (p. 845), about 90 us at 100 kHz.
+- **Between transfers:** wait for `BUSY` = 0, which the hardware clears when it sees the STOP (p. 864). `CR1` must not be
+  written while a STOP is pending (p. 857).
+
+## TIM2, the millisecond timer (compass samples, M1)
+
+TIM2 base address: `0x4000 0000` (p. 67). Its clock switch is `TIM2EN`, bit 0 of `RCC_APB1ENR` (p. 249). Its clock is the
+APB1 clock when the APB prescaler is 1 (p. 218), so 16 MHz after reset.
+
+| Register | Offset | Bits used | Page |
+|---|---|---|---|
+| `TIM2_CR1` control | `0x00` | 0 `CEN`: count | 624 (18.4.1), 625 |
+| `TIM2_EGR` events | `0x14` | 0 `UG`: load the prescaler now | 631 (18.4.6), 632 |
+| `TIM2_CNT` counter, 32 bits | `0x24` | all | 638 (18.4.10) |
+| `TIM2_PSC` prescaler | `0x28` | 15:0, divides by value + 1 | 638 (18.4.11) |
+
+`PSC = 15999` gives 16 MHz / 16000 = 1000 counts per second.
+
+## NOTE: GPIO pin setup is left out
 
 `hello_serial` does **not** set up a GPIO pin for USART2. This was agreed for M0 because Renode records what the
 USART sends without checking the pin.
@@ -81,8 +127,12 @@ USART sends without checking the pin.
 "Alternate function mapping" table of the chip's **datasheet**, not in RM0090 (p. 273). That datasheet has not been
 supplied yet. Before using a real board, add the GPIO setup from it.
 
-## What an M0 pass in Renode does not prove
+The M1 compass samples leave out the USART2 and I2C1 pins for the same reason, so they would not work on a real board yet.
+
+## What a pass in Renode does not prove
 
 - That the baud rate, the USART clock enable or the pins are right. They come from the manual, but Renode prints
   the message without checking them.
+- That the I2C speed is right. Renode ignores `CCR`, `TRISE` and `ACK` (it logs "Unhandled write") and moves each byte
+  in under a microsecond, not about 90.
 - That the chip's errata are handled. The STM32F40x/41x errata sheet has not been read.

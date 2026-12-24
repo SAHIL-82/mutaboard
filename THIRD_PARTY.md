@@ -32,4 +32,5 @@ been checked, so do not add it to this repository.
 | iniconfig | 2.3.0 | MIT | Needed by pytest |
 | packaging | 25.0 | Apache-2.0 OR BSD-2-Clause | Needed by pytest |
 | Pygments | 2.19.2 | BSD-2-Clause | Needed by pytest |
+| PyYAML | 6.0.3 | MIT | Reading the variant files in the tests |
 | setuptools | 82.0.1 | MIT | Build backend named in `pyproject.toml` |

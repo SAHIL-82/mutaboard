@@ -1,0 +1,12 @@
+// STM32F4 with an HMC5883L magnetometer on I2C1.
+// models/HMC5883L.cs must be loaded before this file.
+
+using "platforms/cpus/stm32f4.repl"
+
+// 0x1E is the sensor's 7-bit address (HMC5883L datasheet, p. 2).
+hmc5883l: Sensors.HMC5883L @ i2c1 0x1E
+
+// After reset TIM2 runs at 16 MHz (RM0090 p. 218, 219, 221). Renode's file says 10 MHz,
+// which would make the firmware's delays too long.
+timer2:
+    frequency: 16000000

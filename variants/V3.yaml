@@ -1,0 +1,11 @@
+id: V3
+title: Status register does not work
+applies_to: [hmc5883l]
+set: {status_register_works: false}
+requires: either  # correct_value | safe_failure | either
+source:
+  kind: documentation  # datasheet | erratum | paper | documentation
+  url: https://docs.paparazziuav.org/latest/module__mag_qmc5883l.html
+  page: null
+status: draft  # draft | approved
+approved_by: null

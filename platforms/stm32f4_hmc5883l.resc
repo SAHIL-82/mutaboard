@@ -1,0 +1,31 @@
+:name: MutaBoard STM32F4 with HMC5883L
+:description: Runs compass firmware with no window while the heading changes once.
+
+# Every "?=" line is a default. To change one, set it before including this script.
+$elf?=$ORIGIN/../firmware/compass_two_axis/build/compass_two_axis.elf
+$serial_out?=$ORIGIN/../firmware/compass_two_axis/build/serial.txt
+
+# The part under test. These defaults are the reference: the clone on the bench, with no output lock.
+#   V1: $output_lock=true
+#   V3: $status_register_works=false
+$output_lock?=false
+$status_register_works?=true
+
+# The scenario: the heading changes once, 1 second after the start.
+$heading_before?=45
+$heading_after?=135
+
+include $ORIGIN/../models/HMC5883L.cs
+
+mach create "stm32f4_hmc5883l"
+machine LoadPlatformDescription $ORIGIN/stm32f4_hmc5883l.repl
+usart2 CreateFileBackend $serial_out true
+sysbus LoadELF $elf
+
+i2c1.hmc5883l OutputLock $output_lock
+i2c1.hmc5883l StatusRegisterWorks $status_register_works
+
+i2c1.hmc5883l HeadingDeg $heading_before
+emulation RunFor "1"
+i2c1.hmc5883l HeadingDeg $heading_after
+emulation RunFor "2"

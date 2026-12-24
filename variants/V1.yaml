@@ -1,0 +1,11 @@
+id: V1
+title: Output lock differs from the reference part
+applies_to: [hmc5883l]
+set: {output_lock: true}  # for a reference part with no lock; if the reference locks, V1 must be false
+requires: correct_value  # correct_value | safe_failure | either
+source:
+  kind: paper  # datasheet | erratum | paper | documentation
+  url: https://arxiv.org/html/2611.21845v1
+  page: null
+status: draft  # draft | approved
+approved_by: null
