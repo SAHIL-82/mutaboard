@@ -1,0 +1,13 @@
+# Page 25: the bit "measuring" goes back to 0 when the results are in the data registers. Here
+# that never happens. The page describes the bit, not a sensor that gets stuck.
+id: D2
+title: Data-ready flag never sets
+applies_to: [bmp280]
+set: {measurement_finishes: false}
+requires: safe_failure  # correct_value | safe_failure | either
+source:
+  kind: datasheet  # datasheet | erratum | paper | documentation
+  url: https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp280-ds001.pdf
+  page: 25
+status: draft  # draft | approved
+approved_by: null

@@ -1,4 +1,8 @@
-"""Read the library of hardware changes (`variants/*.yaml`).
+"""Read the library of hardware changes (`variants/`).
+
+`variants/*.yaml` came first and holds the changes for the HMC5883L. A later sensor has its
+own folder, like `variants/bmp280/`, because the same change needs another source there and
+the user approves it separately.
 
 The field names are frozen at the end of milestone M2. See CLAUDE.md.
 """
@@ -17,6 +21,9 @@ REFERENCE_PARTS = {
     "hmc5883l": {
         "genuine": {"output_lock": True},
         "clone": {"output_lock": False},
+    },
+    "bmp280": {
+        "genuine": {"maximum_measurement_time": False},
     },
 }
 
@@ -106,11 +113,17 @@ def load_variants(sensor, folder=VARIANTS_DIR):
     """Every variant that applies to this sensor, in the order V, F, D, P."""
     if sensor not in REFERENCE_PARTS:
         raise VariantError(f"unknown sensor {sensor}. Known: {', '.join(sorted(REFERENCE_PARTS))}")
-    variants = [load_variant(path) for path in Path(folder).glob("*.yaml")]
-    if not variants:
+    paths = [*Path(folder).glob("*.yaml"), *(Path(folder) / sensor).glob("*.yaml")]
+    if not paths:
         raise VariantError(f"there are no variant files in {folder}")
-    variants.sort(key=lambda variant: (GROUPS.index(variant.id[0]), int(variant.id[1:])))
-    return [variant for variant in variants if sensor in variant.applies_to]
+    variants = {}
+    for path in paths:
+        variant = load_variant(path)
+        if sensor in variant.applies_to:
+            if variant.id in variants:
+                raise VariantError(f"{path}: there is already a {variant.id} for the {sensor}")
+            variants[variant.id] = variant
+    return sorted(variants.values(), key=lambda v: (GROUPS.index(v.id[0]), int(v.id[1:])))
 
 
 def part_settings(sensor, reference_part, variant=None):

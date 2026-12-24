@@ -1,0 +1,14 @@
+# A user's report, September 2020: with an STM32L4 and Bosch's own driver the BMP280 data "is
+# not updating, always 2481". Nobody answered, so the cause is not known. It may have been a
+# mistake in that program. This is the weakest source in this folder.
+id: D3
+title: Reading freezes at an old value
+applies_to: [bmp280]
+set: {freeze_at_ms: 500}
+requires: safe_failure  # correct_value | safe_failure | either
+source:
+  kind: documentation  # datasheet | erratum | paper | documentation
+  url: https://community.st.com/stm32-mcus-products-25/bmp280-i2c-is-not-updating-48068
+  page: null
+status: draft  # draft | approved
+approved_by: null

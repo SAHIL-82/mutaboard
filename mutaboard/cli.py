@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from mutaboard import report, runner
+from mutaboard import report, runner, svd
 from mutaboard.contract import ContractError, load_contract
 from mutaboard.variants import VariantError, load_variants
 
@@ -17,7 +17,8 @@ def main(arguments=None):
     options = _parser().parse_args(arguments)
     try:
         return options.command(options)
-    except (ContractError, VariantError, report.ReportError, runner.CouldNotRun, OSError) as error:
+    except (ContractError, VariantError, report.ReportError, runner.CouldNotRun, svd.SvdError,
+            OSError) as error:
         print(f"mutaboard: {error}", file=sys.stderr)
         return COULD_NOT_FINISH
 

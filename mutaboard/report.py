@@ -79,8 +79,9 @@ table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; vertical-align: top; padding: .6rem .8rem .6rem 0;
          border-bottom: 1px solid #ddd; }
 .verdict { font-weight: 600; white-space: nowrap; }
-.escaped { color: #b00020; }
-.caught { color: #8a4b00; }
+.register { white-space: nowrap; }
+.escaped, .error { color: #b00020; }
+.caught, .warning { color: #8a4b00; }
 .handled { color: #1b6e2c; }
 code { overflow-wrap: anywhere; }
 """
@@ -135,6 +136,7 @@ def _page(result, details):
                 body.append(f"<h2>{titles[name]}</h2>")
                 body.append(_table(rows, variants, reasons))
         body.append(_key(result["results"]))
+    body.append(_rule_findings(result["rule_findings"]))
     body.append(
         "<h2>Limits</h2><ul>"
         "<li>A result is only as realistic as the sensor model and the contract.</li>"
@@ -176,6 +178,42 @@ def _table(rows, variants, reasons):
             + f"</td><td>{escape(row['project_tests'].replace('_', ' '))}</td>"
             f'<td><a href="{trace}">trace</a></td>'
             f'<td><a href="{url}">{escape(source["kind"])}</a>{page}</td></tr>'
+        )
+    return "\n".join([*lines, "</tbody></table></div>"])
+
+
+RULES = {
+    "R1": "a peripheral is used before its clock is enabled",
+    "R2": "a read-modify-write clears interrupt flags that the code did not mean to clear",
+    "R3": "a reserved bit is changed from its reset value",
+    "R4": "a read-only register is written",
+}
+
+
+def _rule_findings(findings):
+    lines = [
+        "<h2>Chip rules</h2>",
+        '<p class="quiet">Checked on every recorded register access of the contract runs. These '
+        "findings never change the two scores.</p>",
+    ]
+    if not findings:
+        return "\n".join([*lines, "<p>No chip rule was broken in these runs.</p>"])
+    lines.append(
+        '<div class="table"><table><thead><tr><th>Rule</th><th>Register</th><th>What happened</th>'
+        "<th>Evidence</th><th>Seen in</th></tr></thead><tbody>"
+    )
+    for finding in findings:
+        evidence, level = finding["evidence"], finding["level"]
+        lines.append(
+            f"<tr><td><strong>{escape(finding['rule'])}</strong> "
+            f'<span class="{escape(level.lower())}">{escape(level)}</span>'
+            f'<br><span class="quiet">{escape(RULES[finding["rule"]])}</span></td>'
+            f'<td class="register"><code>{escape(finding["peripheral"])}.'
+            f"{escape(finding['register'])}</code></td>"
+            f"<td>{escape(finding['message'])}</td>"
+            f'<td><a href="{escape(evidence["trace"])}">trace</a> at {evidence["at_ms"]} ms'
+            f"<br>code at <code>{escape(evidence['pc'])}</code></td>"
+            f"<td>{escape(', '.join(finding['runs']))}</td></tr>"
         )
     return "\n".join([*lines, "</tbody></table></div>"])
 

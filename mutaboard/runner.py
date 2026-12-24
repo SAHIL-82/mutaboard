@@ -5,6 +5,8 @@ For every part, the runner does two separate things with the same unchanged ELF:
 1. The contract run: play the contract's scenarios and record what happens.
 2. The project's own tests: run them with `renode-test` on the same changed board.
 
+The recordings of the contract runs are also checked against the four chip rules.
+
 Renode processes run strictly one after another (the development Mac has 8 GB).
 """
 
@@ -18,7 +20,7 @@ import xml.etree.ElementTree as ElementTree
 from datetime import datetime, timezone
 from pathlib import Path
 
-from mutaboard import report, verdict
+from mutaboard import report, rules, svd, verdict
 from mutaboard.contract import BOARD_VARIABLE
 from mutaboard.variants import part_settings
 
@@ -30,6 +32,12 @@ MAX_TRACE_BYTES = 200_000_000  # firmware that polls without a pause can fill a 
 # A script prints this as its last command. Renode exits with status 0 even when a
 # script fails half-way, so this line is the only proof that everything ran.
 COMPLETE = "MUTABOARD RUN COMPLETE"
+
+# Record every register access, for the chip rules.
+RECORD_REGISTERS = [
+    "sysbus LogAllPeripheralsAccess true",
+    "peripherals",  # prints where every peripheral starts, which the recording leaves out
+]
 
 # Stamp every log line with simulated time.
 RENODE_CONFIG = "[general]\nlog-timestamps-type = Virtual\ncollapse-repeated-log-entries = True\n"
@@ -130,7 +138,7 @@ def _scenario_script(contract, scenario, board, trace, path):
         f'include "{board}"',
         f'include "{PLATFORMS / "record_pins.py"}"',
         "record_pins",
-        "sysbus LogAllPeripheralsAccess true",
+        *RECORD_REGISTERS,
     ]
     for port in sorted({signal["port"] for signal in contract.observe.values()}):
         lines += [
@@ -145,6 +153,21 @@ def _scenario_script(contract, scenario, board, trace, path):
         now = step["at_ms"]
     lines += _run_for(scenario["run_ms"] - now)
     return _write_script(path, [*lines, f'echo "{COMPLETE}"'])
+
+
+def disassemble(firmware, ranges, folder):
+    """The instructions in these (start, length) ranges. Rule R2 needs them."""
+    if not ranges:
+        return {}  # nothing suspicious happened, so no extra Renode run
+    script = _write_script(Path(folder) / "disassemble.resc", [
+        "# Written by MutaBoard.",
+        'mach create "code"',
+        "machine LoadPlatformDescription @platforms/cpus/stm32f4.repl",
+        f'sysbus LoadELF "{firmware}"',
+        *(f"sysbus.cpu DisassembleBlock {start:#x} {length}" for start, length in ranges),
+        f'echo "{COMPLETE}"',
+    ])
+    return rules.read_code(run_renode(script, folder))
 
 
 def _run_for(ms):
@@ -168,6 +191,7 @@ class _Run:
         for name in ("result.json", "report.html"):
             (self.out / name).unlink(missing_ok=True)
         self.renode_version = None
+        self.rules = rules.RuleCheck(svd.load_chip())
 
     def board(self, name, settings):
         return _board_script(self.contract, settings, self.work / "boards" / f"{name}.resc")
@@ -187,12 +211,19 @@ class _Run:
             return verdict.Judgement(verdict.INCONCLUSIVE, reason=str(error))
         found = re.search(r"Renode, version (.+)", console)
         self.renode_version = found.group(1).strip() if found else "unknown"
-        recording = verdict.parse_trace(
-            trace.read_text(encoding="utf-8", errors="replace"), scenario["run_ms"]
+        text = trace.read_text(encoding="utf-8", errors="replace")
+        self.rules.add(
+            label, f"traces/{trace.name}", rules.read_accesses(text, rules.read_addresses(console))
         )
+        recording = verdict.parse_trace(text, scenario["run_ms"])
         return verdict.judge(
             self.contract.expect, self.contract.observe, recording, requires, timed
         )
+
+    def rule_findings(self):
+        """What the chip rules found in all recordings so far."""
+        code = disassemble(self.contract.firmware, self.rules.code_needed(), self.work)
+        return self.rules.findings(code)
 
     def project_tests(self, name, board):
         """The project's own tests on the same board. Returns passed, failed or not_run."""
@@ -234,7 +265,7 @@ def run(contract, variants, out_dir, say=print):
         "renode_version": None,
         "reference_run": "failed",
         "results": [],
-        "rule_findings": [],  # chip rules arrive in milestone M3
+        "rule_findings": [],
         "scores": {"robustness": None, "escape_rate": None},
     }
     details = {"variants": {v.id: v.as_dict() for v in variants}, "reasons": {}}
@@ -244,6 +275,7 @@ def run(contract, variants, out_dir, say=print):
     if problem:
         details["reasons"]["reference"] = problem
         say(f"reference: failed. {problem}")
+        _add_rule_findings(this, result, say)
         report.write_result(this.out, result, details)
         return result
     result["reference_run"] = "passed"
@@ -271,8 +303,17 @@ def run(contract, variants, out_dir, say=print):
         raise CouldNotRun("the firmware file changed during the run, so the results are mixed")
     approved = {variant.id for variant in variants if variant.is_approved}
     result["scores"] = verdict.scores(result["results"], approved)
+    _add_rule_findings(this, result, say)
     report.write_result(this.out, result, details)
     return result
+
+
+def _add_rule_findings(this, result, say):
+    """The findings stand beside the verdicts. They never change a verdict or a score."""
+    result["rule_findings"] = this.rule_findings()
+    for finding in result["rule_findings"]:
+        say(f"{finding['rule']} {finding['level']}: {finding['message']} "
+            f"[{finding['evidence']['pc']}]")
 
 
 def _reference_problem(this, settings):

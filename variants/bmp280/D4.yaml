@@ -1,0 +1,14 @@
+# The pressure falls 40 hPa at once. From 1013.25 it crosses 1000 hPa, where the printed number
+# loses a digit. Page 14, Table 6: with the filter off, one sample is enough to follow a step.
+# The page does not describe the jump itself.
+id: D4
+title: Input jumps across a threshold
+applies_to: [bmp280]
+set: {pressure_jump_at_ms: 500, pressure_jump_hpa: -40}
+requires: correct_value  # correct_value | safe_failure | either
+source:
+  kind: datasheet  # datasheet | erratum | paper | documentation
+  url: https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp280-ds001.pdf
+  page: 14
+status: draft  # draft | approved
+approved_by: null

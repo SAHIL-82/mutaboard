@@ -105,7 +105,7 @@ I2C1 base address: `0x4000 5400` (p. 67). Its clock switch is `I2C1EN`, bit 21 o
 
 ## I2C faults (variants F1, F2 and F3, M2)
 
-These facts are used by `models/HMC5883L.cs` and by the correct sample `firmware/compass`.
+These facts are used by both sensor models and by the correct samples `firmware/compass` and `firmware/barometer`.
 
 | Fact | Page |
 |---|---|
@@ -130,6 +130,62 @@ These facts are used by `models/HMC5883L.cs` and by the correct sample `firmware
 
 `GPIOA` base: `0x4002 0000` (p. 65). `GPIOx_MODER` is at `0x00`, and `01` makes a pin an output (p. 283). `GPIOx_BSRR` is at
 `0x18`: bits 15:0 set a pin and bits 31:16 reset it (p. 286).
+
+`GPIOx_IDR` at `0x10` is read-only (p. 285). An output pin still reaches the input circuit (p. 278).
+
+## Interrupt lines (`firmware/chip_rules`, M3)
+
+EXTI base address: `0x4001 3C00` (p. 66).
+
+| Register | Offset | Bits used | Page |
+|---|---|---|---|
+| `EXTI_IMR` interrupt mask | `0x00` | 22:0. Bits 31:23 are reserved | 386 |
+| `EXTI_RTSR` rising edge | `0x08` | 22:0 | 387 |
+| `EXTI_PR` pending flags | `0x14` | 22:0, `rc_w1`: "cleared by programming it to 1" | 388 |
+
+After a reset, lines 0 to 15 listen to the pins of port A (p. 293).
+
+## The chip rules R1 to R4 (M3)
+
+`mutaboard/rules.py` uses ST's SVD file, `datasheets/STM32F407.svd`, with the corrections in
+`datasheets/stm32f4_svd_overrides.yaml`. These are the manual's statements behind the rules:
+
+| Rule | Statement in the manual | Page |
+|---|---|---|
+| R1 | "Before using a peripheral you have to enable its clock in the RCC_AHBxENR or RCC_APBxENR register." After a reset all of these clocks are off, except for the SRAM and the flash interface | 64 |
+| R1 | The enable bits: `AHB1ENR` 243 to 245, `AHB2ENR` 245 and 246, `AHB3ENR` 246, `APB1ENR` 246 to 249, `APB2ENR` 249 and 250 | 243 to 250 |
+| R2 | `rc_w1`: software can clear the bit by writing 1. Writing 0 has no effect | 57 |
+| R3 | Reserved bits must be kept at their reset value | 57 |
+| R4 | `r`: software can only read the bit | 57 |
+
+### How the SVD file was checked
+
+The SVD file was compared with the register pages of RM0090 by a script, and every difference was then looked up in the manual.
+
+- **Reset values and reserved bits:** 266 registers agree. 47 differ. The real mistakes among them are in the override file. The
+  others are reset values that the manual calls undefined, bits that UART4 and UART5 do not have, or printing mistakes in the
+  manual where the SVD file is right (`RCC_CIR` bits 13:12 on p. 232, `RNG_SR` bits 6:5 on p. 765).
+- **Read-only registers:** 312 agree and 1 differs, `SYSCFG_CMPCR` (p. 295).
+- **Flags cleared by writing 1:** the SVD file marks none. The override file adds them for EXTI, FLASH, DAC and CAN.
+
+- **DMA and ADC:** some of their registers have other names in the manual, so they were compared by hand (p. 327 to 335 and
+  417 to 431). They agree, apart from the two sample time registers in the override file.
+
+**Not compared:** FSMC, Ethernet, USB OTG, HASH, CRYP and DBG. The SVD file has at least one mistake there: it gives
+`OTG_FS_GRSTCTL` the reset value `0x20000000`, but the manual says `0x80000000` (p. 1265). So R2, R3 and R4 skip these
+peripherals, and only their clock is checked. They are listed under `not_compared` in the override file.
+
+### What the rules cannot see
+
+- **R1** needs an enable bit. RCC, FLASH, EXTI, IWDG, RTC, DBG and the common ADC registers have none in the manual, so R1 never
+  reports them.
+- **R2, R3 and R4** skip the peripherals that were not compared with the manual, listed above.
+- **R2** does not report a read-modify-write of a flag that is cleared by writing 0 (`rc_w0`), one that goes through the
+  bit-band area, or one in code that runs from RAM.
+- **R2 needs it to happen.** Two flags have to be set at the same moment in the recording. If only one is ever set, nothing is
+  lost and nothing is reported.
+- **R4** works on whole registers. Writing a read-only bit inside a register that can be written is not reported.
+- Accesses by the DMA controller are not checked, only those of the CPU.
 
 ## TIM2, the millisecond timer (compass samples, M1)
 
@@ -159,8 +215,8 @@ The M1 compass samples leave out the USART2 and I2C1 pins for the same reason, s
 
 ## What a pass in Renode does not prove
 
-- That the baud rate, the USART clock enable or the pins are right. They come from the manual, but Renode prints
-  the message without checking them.
+- That the baud rate or the pins are right. They come from the manual, but Renode prints the message without checking
+  them. Renode does not check clock enables either, but rule R1 does.
 - That the I2C speed is right. Renode ignores `CCR`, `TRISE` and `ACK` (it logs "Unhandled write") and moves each byte
   in under a microsecond, not about 90.
 - That the chip's errata are handled. Only the I2C section of the STM32F405/407 errata sheet (ES0182 Rev 19, section 2.10)

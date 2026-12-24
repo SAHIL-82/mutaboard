@@ -1,0 +1,14 @@
+# Page 7: the operating pressure range ends at 1100 hPa. From 500 ms on the model measures
+# 1200 hPa, which is our own number. The datasheet does not say what the sensor returns there,
+# so the model simply goes on with the same formula.
+id: D1
+title: Reading is out of range
+applies_to: [bmp280]
+set: {out_of_range_at_ms: 500}
+requires: safe_failure  # correct_value | safe_failure | either
+source:
+  kind: datasheet  # datasheet | erratum | paper | documentation
+  url: https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp280-ds001.pdf
+  page: 7
+status: draft  # draft | approved
+approved_by: null

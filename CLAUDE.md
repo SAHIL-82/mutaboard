@@ -3,8 +3,9 @@
 MutaBoard runs STM32F4 firmware in Renode against variants of a sensor's hardware, and reports which
 hardware problems the firmware handles and which ones the project's own tests miss.
 
-**Status:** M0 (Setup) and M1 (First flip) are complete. M2 (Core tool) is complete and waiting for review. M3 has not
-started. Work on one milestone at a time, then stop for review. Do not commit or push until the user has reviewed.
+**Status:** M0 (Setup), M1 (First flip) and M2 (Core tool) are complete. M3 (Rules and second sensor) is complete and waiting
+for review. M4 has not started. Work on one milestone at a time, then stop for review. Do not commit or push until the user
+has reviewed.
 
 ## Fixed Decisions
 
@@ -78,6 +79,9 @@ Heading Is Printed
 The field names of the contract, the variant and the result are frozen. Do not rename, add or remove any. Text that has no
 field in the result (titles, sources, reasons) goes to `results/work/details.json`, which is not a frozen format.
 
+`variants/*.yaml` holds the changes for the HMC5883L. Every later sensor has its own folder with the same IDs and titles, like
+`variants/bmp280/V4.yaml`, because each sensor needs its own source and its own approval.
+
 Behaviour contract (`contract.yaml`):
 
 ```yaml
@@ -142,6 +146,30 @@ Result (`results/result.json`):
 }
 ```
 
+One entry of `rule_findings` (added in M3). One problem is one entry, however many runs it was seen in:
+
+```json
+{
+  "rule": "R1",
+  "level": "Error",
+  "peripheral": "I2C1",
+  "register": "CR2",
+  "message": "I2C1 is used while its clock is off: bit 21 of RCC_APB1ENR is 0",
+  "runs": ["reference-weather", "F2-weather"],
+  "evidence": {"at_ms": 0, "pc": "0x080001E2", "trace": "traces/reference-weather.log"}
+}
+```
+
+## Chip Rules (M3)
+
+- R1 Error: a peripheral is used before its clock is enabled. R2 Warning: a read-modify-write clears interrupt flags that the
+  code did not mean to clear. R3 Warning: a reserved bit is changed from its reset value. R4 Error: a read-only register is
+  written.
+- Findings never change a verdict, a score or the exit code. They are also reported when the reference run fails.
+- Register facts come from `datasheets/STM32F407.svd` (ST's file, never edit it). Corrections go in
+  `datasheets/stm32f4_svd_overrides.yaml`, and each one needs a page of RM0090.
+- What the rules cannot see is listed in `datasheets/stm32f4.md`.
+
 ## CLI Commands
 
 - `mutaboard validate contract.yaml` — Checks the contract and that all files exist
@@ -161,10 +189,12 @@ pip install -e .                     # once: installs the `mutaboard` command
 make -C firmware/compass             # build a sample before running it
 mutaboard run firmware/compass/contract.yaml --out results/
 mutaboard report results/ --html
+make -C firmware/barometer           # the BMP280 sample. Run it with its own contract.yaml
+make -C firmware/chip_rules          # six small programs: correct, and one for each chip rule mistake
 make -C firmware/hello_serial        # build the ELF
 renode --plain --disable-gui --console platforms/stm32f4_m0.resc -e quit </dev/null   # one headless run
 cat firmware/hello_serial/build/serial.txt                                            # its serial output
-pytest -v                            # all tests, about 4 minutes, one Renode process at a time
+pytest -v                            # all tests, about 7 minutes, one Renode process at a time
 ```
 
 ## Renode Facts Checked on This Machine (1.17.1)
@@ -179,6 +209,13 @@ pytest -v                            # all tests, about 4 minutes, one Renode pr
 - `log-timestamps-type = Virtual` in a `--config` file stamps every log line with simulated time.
 - `sysbus LogAllPeripheralsAccess true` records register names, values and the program counter. Firmware that reads two
   registers in turn with no pause defeats the merging of repeated lines (533 MB for 3 s), so the runner stops at 200 MB.
+- The `peripherals` command prints the start address of every peripheral. The recording only has names and offsets.
+- Peripherals that `stm32f4.repl` does not simulate (SYSCFG, ADC, SDIO) are logged by `sysbus` in another format, with the
+  full address.
+- Renode does not check clock enables: firmware with a missing `RCC` line works. Only rule R1 finds that.
+- `sysbus.cpu DisassembleBlock <address> <bytes>` prints the instructions. Rule R2 needs them.
+- Writing `EXTI_SWIER` does not set `EXTI_PR`. A rising edge on a GPIO output pin does.
+- A repeated log line is written once more with its count, like ` (3)`.
 - `i2c1` in `stm32f4.repl` is `I2C.STM32F1_I2C`. A sensor object cannot refuse a transfer or hold `BUSY`, so F1, F2, V2 and
   F3 use `SetHookBeforePeripheralWrite` and `SetHookAfterPeripheralRead` from C#.
 - Renode's Robot keywords read `NAME=text` as a named argument. Write `content=HEADING=45.0`.

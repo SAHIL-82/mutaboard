@@ -1,0 +1,13 @@
+# RM0090 page 855, SWRST note: "if the BUSY bit is set and remains locked due to a glitch on
+# the bus". Page 842: no START is generated until BUSY is cleared.
+id: F3
+title: I2C controller stays busy
+applies_to: [bmp280]
+set: {bus_busy_at_ms: 500}
+requires: safe_failure  # correct_value | safe_failure | either
+source:
+  kind: documentation  # datasheet | erratum | paper | documentation
+  url: https://www.st.com/resource/en/reference_manual/dm00031020-stm32f405-415-stm32f407-417-stm32f427-437-and-stm32f429-439-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf
+  page: 855
+status: draft  # draft | approved
+approved_by: null

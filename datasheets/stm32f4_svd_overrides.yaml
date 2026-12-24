@@ -1,0 +1,165 @@
+# Corrections to datasheets/STM32F407.svd (ST's own file, version 1.7).
+#
+# mutaboard/svd.py applies these on top of the SVD file. The SVD file itself is never edited.
+# Every entry names the page of RM0090 Rev 23 that proves it. "page" is where the register is
+# described. When the proof is spread over two pages, "reason" names the second one.
+#
+# What can be corrected:
+#   access            read-only | write-only | read-write
+#   reset_value       the value after a reset
+#   reserved          bits that must keep their reset value (RM p. 57)
+#   not_reserved      bits that the SVD file forgot, so it looks as if they were reserved
+#   write_1_to_clear  flags that are cleared by writing 1 ("rc_w1", RM p. 57)
+#
+# How the SVD file was compared with the manual, and what was not compared, is written in
+# datasheets/stm32f4.md.
+
+manual: RM0090 Rev 23
+
+# The clock switch of most peripherals is found by name: I2C1EN belongs to I2C1.
+# These have another name, or their bit is missing in the SVD file.
+clock_enables:
+  - peripherals: [Ethernet_MAC, Ethernet_MMC, Ethernet_PTP, Ethernet_DMA]
+    register: AHB1ENR
+    bit: 25
+    page: 243
+    reason: The switch is called ETHMACEN.
+  - peripherals: [OTG_HS_GLOBAL, OTG_HS_HOST, OTG_HS_DEVICE, OTG_HS_PWRCLK]
+    register: AHB1ENR
+    bit: 29
+    page: 243
+    reason: The switch is called OTGHSEN.
+  - peripherals: [OTG_FS_GLOBAL, OTG_FS_HOST, OTG_FS_DEVICE, OTG_FS_PWRCLK]
+    register: AHB2ENR
+    bit: 7
+    page: 245
+    reason: The switch is called OTGFSEN.
+  - peripherals: [HASH]
+    register: AHB2ENR
+    bit: 5
+    page: 245
+    reason: The SVD file has no field HASHEN.
+  - peripherals: [CRYP]
+    register: AHB2ENR
+    bit: 4
+    page: 246
+    reason: The SVD file has no field CRYPEN.
+
+# Nobody has compared these peripherals with the manual yet, so only their clock is checked (R1).
+# The SVD file does have mistakes there: it gives OTG_FS_GRSTCTL the reset value 0x20000000,
+# but the manual says 0x80000000 (page 1265). R3 would then accuse correct firmware.
+not_compared:
+  - DBG
+  - FSMC
+  - HASH
+  - CRYP
+  - Ethernet_MAC
+  - Ethernet_MMC
+  - Ethernet_PTP
+  - Ethernet_DMA
+  - OTG_FS_GLOBAL
+  - OTG_FS_HOST
+  - OTG_FS_DEVICE
+  - OTG_FS_PWRCLK
+  - OTG_HS_GLOBAL
+  - OTG_HS_HOST
+  - OTG_HS_DEVICE
+  - OTG_HS_PWRCLK
+
+registers:
+  # ---- Flags that are cleared by writing 1. ST's file does not mark a single one. ----
+  - registers: [EXTI.PR]
+    write_1_to_clear: "22:0"
+    page: 388
+    reason: PRx is rc_w1, "cleared by programming it to 1".
+  - registers: [FLASH.SR]
+    write_1_to_clear: "7:4, 1:0"
+    page: 101
+    reason: PGSERR, PGPERR, PGAERR, WRPERR, OPERR and EOP are rc_w1.
+  - registers: [DAC.SR]
+    write_1_to_clear: "29, 13"
+    page: 455
+    reason: DMAUDR2 and DMAUDR1 are rc_w1.
+  - registers: [CAN1.MSR, CAN2.MSR]
+    write_1_to_clear: "4:2"
+    page: 1092
+    reason: SLAKI, WKUI and ERRI are rc_w1.
+  - registers: [CAN1.TSR, CAN2.TSR]
+    write_1_to_clear: "19:16, 11:8, 3:0"
+    page: 1093
+    reason: TERR, ALST, TXOK and RQCP of all three mailboxes are rc_w1.
+  - registers: [CAN1.RF0R, CAN2.RF0R]
+    write_1_to_clear: "4:3"
+    page: 1095
+    reason: FOVR0 and FULL0 are rc_w1.
+  - registers: [CAN1.RF1R, CAN2.RF1R]
+    write_1_to_clear: "4:3"
+    page: 1096
+    reason: FOVR1 and FULL1 are rc_w1.
+
+  # ---- Wrong access ----
+  - registers: [SYSCFG.CMPCR]
+    access: read-write
+    page: 295
+    reason: CMP_PD, bit 0, is rw. The SVD file calls the whole register read-only.
+
+  # ---- Wrong reset values ----
+  - registers: [USART1.SR, USART2.SR, USART3.SR, UART4.SR, UART5.SR, USART6.SR]
+    reset_value: 0x000000C0
+    page: 1013
+    reason: >-
+      TXE and TC, bits 7 and 6, are 1 after a reset. The SVD file has them 16 bits too high.
+      Page 1002 prints the value with a zero too many, so the register map on page 1013 is used.
+  - registers: [FLASH.OPTCR]
+    reset_value: 0x0FFFAAED
+    page: 106
+    reason: The SVD file gives 0x14, which even has a reserved bit set (bits on page 107).
+
+  # ---- Bits that the SVD file forgot ----
+  - registers: [PWR.CR]
+    not_reserved: "14"
+    reset_value: 0x00004000
+    page: 141
+    reason: VOS is bit 14 on the STM32F405/407, and it is 1 after a reset.
+  - registers: [I2C1.OAR1, I2C2.OAR1, I2C3.OAR1]
+    not_reserved: "14"
+    page: 859
+    reason: Bit 14 "should always be kept at 1 by software", so writing it is right.
+  - registers: [RCC.AHB2RSTR]
+    not_reserved: "5:4"
+    page: 237
+    reason: HASHRST and CRYPRST are missing.
+  - registers: [RCC.AHB2ENR]
+    not_reserved: "5:4"
+    page: 245
+    reason: HASHEN and CRYPEN (page 246) are missing.
+  - registers: [RCC.AHB2LPENR]
+    not_reserved: "5:4"
+    page: 254
+    reason: HASHLPEN and CRYPLPEN are missing.
+  - registers: [TIM1.CCER, TIM8.CCER]
+    not_reserved: "15"
+    page: 574
+    reason: CC4NP is missing.
+  - registers: [TIM1.DMAR, TIM8.DMAR]
+    not_reserved: "31:16"
+    page: 583
+    reason: DMAB is 32 bits wide, not 16.
+  - registers: [TIM10.CR1, TIM11.CR1, TIM13.CR1, TIM14.CR1]
+    not_reserved: "3"
+    page: 682
+    reason: OPM is missing.
+  - registers: [RTC.CR]
+    not_reserved: "19, 5"
+    page: 814
+    reason: COSEL and BYPSHAD (page 815) are missing.
+
+  # ---- Bits that the SVD file wrongly gives a name ----
+  - registers: [ADC1.SMPR1, ADC2.SMPR1, ADC3.SMPR1]
+    reserved: "31:27"
+    page: 422
+    reason: The sample times of channels 10 to 18 end at bit 26.
+  - registers: [ADC1.SMPR2, ADC2.SMPR2, ADC3.SMPR2]
+    reserved: "31:30"
+    page: 423
+    reason: The sample times of channels 0 to 9 end at bit 29.

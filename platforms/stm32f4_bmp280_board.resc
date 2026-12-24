@@ -1,0 +1,12 @@
+:name: MutaBoard STM32F4 board with BMP280, for the runner
+:description: Builds the board and loads the firmware. It does not start the simulation.
+
+# MutaBoard's runner writes one small script per hardware change. That script sets $elf,
+# includes this file, then sets the switches of the sensor. The contract run and the
+# project's own tests both load that same script, so both see the same hardware.
+
+include $ORIGIN/../models/BMP280.cs
+
+mach create "board"
+machine LoadPlatformDescription $ORIGIN/stm32f4_bmp280.repl
+sysbus LoadELF $elf

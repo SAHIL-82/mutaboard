@@ -1,0 +1,14 @@
+# Page 15: after a power-on reset the sensor is in sleep mode and does not measure. Page 24
+# gives the reset values of its registers. The pages describe what a restart does, not how
+# often restarts happen.
+id: P1
+title: Sensor resets while running and loses its settings
+applies_to: [bmp280]
+set: {reset_at_ms: 500}
+requires: correct_value  # correct_value | safe_failure | either
+source:
+  kind: datasheet  # datasheet | erratum | paper | documentation
+  url: https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp280-ds001.pdf
+  page: 15
+status: draft  # draft | approved
+approved_by: null

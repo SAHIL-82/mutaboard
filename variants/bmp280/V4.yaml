@@ -1,0 +1,13 @@
+# Page 18, Table 13: the maximum measurement time, for example 13.3 ms instead of 11.5 ms at
+# pressure x4 and temperature x1. The reference part uses the typical time.
+id: V4
+title: Conversion takes the slowest time the datasheet allows
+applies_to: [bmp280]
+set: {maximum_measurement_time: true}
+requires: correct_value  # correct_value | safe_failure | either
+source:
+  kind: datasheet  # datasheet | erratum | paper | documentation
+  url: https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp280-ds001.pdf
+  page: 18
+status: draft  # draft | approved
+approved_by: null

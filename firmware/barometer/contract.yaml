@@ -1,0 +1,21 @@
+# What correct behaviour means for this firmware. All times are simulated time.
+version: 1
+name: barometer-demo
+firmware: build/barometer.elf
+board: stm32f4
+sensor: {model: bmp280, reference_part: genuine, bus: i2c1}
+tests: tests/barometer.robot
+observe:
+  pressure: {from: uart, port: usart2, pattern: 'PRESSURE=(\d+\.\d\d)'}
+  error: {from: uart, port: usart2, pattern: 'ERR=(\w+)'}
+scenarios:
+  - id: weather
+    run_ms: 3000
+    steps:
+      - {at_ms: 0, set: {pressure_hpa: 1013.25, temperature_c: 25}}
+      - {at_ms: 1000, set: {pressure_hpa: 950}}
+expect:
+  # 1 hPa is the absolute accuracy of the sensor from 0 to 65 degrees (BMP280 datasheet, p. 8).
+  correct_value: {signal: pressure, truth: pressure_hpa, tolerance: 1, within_ms: 500}
+  safe_failure: {signal: error, within_ms: 1000, no_new: pressure}
+  no_hang: {max_silence_ms: 1500}

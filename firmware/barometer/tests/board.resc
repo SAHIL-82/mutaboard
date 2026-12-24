@@ -1,0 +1,5 @@
+:name: The normal board for this project's own tests
+:description: Used when the tests run without MutaBoard.
+
+$elf=$ORIGIN/../build/barometer.elf
+include $ORIGIN/../../../platforms/stm32f4_bmp280_board.resc

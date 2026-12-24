@@ -13,11 +13,11 @@ from mutaboard.variants import REFERENCE_PARTS
 
 # What the first version can simulate. platforms/ holds one board for each entry.
 BOARDS = {"stm32f4"}
-BUSES = {"hmc5883l": {"i2c1"}}
+BUSES = {"hmc5883l": {"i2c1"}, "bmp280": {"i2c1"}}
 PORTS = {"usart1", "usart2", "usart3", "uart4", "uart5"}
 
 # What a scenario may change about the sensor's surroundings.
-STIMULI = {"hmc5883l": {"heading_deg"}}
+STIMULI = {"hmc5883l": {"heading_deg"}, "bmp280": {"pressure_hpa", "temperature_c"}}
 
 # The project's tests must load their board from this Robot Framework variable.
 # The runner sets it, which is how the tests meet the changed hardware.
