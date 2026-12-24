@@ -1,0 +1,35 @@
+# Third-Party Tools and Libraries
+
+Everything external that MutaBoard uses so far, with the version installed on the development machine.
+None of it is copied into this repository. Update this file whenever a tool or library is added or upgraded.
+
+## Simulator
+
+| Name | Version | Licence | Used for |
+|---|---|---|---|
+| [Renode](https://renode.io) | 1.17.1 (build 1.17.1+20261126gite91f8232b) | MIT; its bundled libraries have their own licences, in Renode's `licenses` folder | Simulating the STM32F4 |
+| .NET (`dotnet@10` from Homebrew) | SDK 10.0.405, runtime 10.0.16 | MIT | Runs Renode |
+
+Renode's own `platforms/cpus/stm32f4.repl` is loaded from the Renode installation, not copied here. The first
+time it loads, Renode downloads `STM32F40x.svd.gz` from `dl.antmicro.com`. The licence of that file has not
+been checked, so do not add it to this repository.
+
+## Firmware build
+
+| Name | Version | Licence | Used for |
+|---|---|---|---|
+| arm-none-eabi-gcc (Homebrew) | 16.1.0 | GPL-3.0-or-later WITH GCC-exception-3.1 | Compiling the C firmware |
+| arm-none-eabi-binutils (Homebrew) | 2.46.0 | GPL-3.0-or-later | Assembling and linking |
+| GNU Make (from macOS) | 3.81 | GPL-2.0-or-later | Running the firmware build |
+
+## Python
+
+| Name | Version | Licence | Used for |
+|---|---|---|---|
+| Python | 3.13.0 | PSF-2.0 | Host code and tests |
+| pytest | 9.1.1 | MIT | Test runner |
+| pluggy | 1.6.0 | MIT | Needed by pytest |
+| iniconfig | 2.3.0 | MIT | Needed by pytest |
+| packaging | 25.0 | Apache-2.0 OR BSD-2-Clause | Needed by pytest |
+| Pygments | 2.19.2 | BSD-2-Clause | Needed by pytest |
+| setuptools | 82.0.1 | MIT | Build backend named in `pyproject.toml` |

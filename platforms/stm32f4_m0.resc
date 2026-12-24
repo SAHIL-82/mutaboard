@@ -1,0 +1,19 @@
+:name: MutaBoard M0 hello_serial
+:description: Runs the M0 firmware on an STM32F4 with no window and saves its serial output.
+
+# $ORIGIN is the folder that holds this script. "?=" sets a default that can be overridden.
+$elf?=$ORIGIN/../firmware/hello_serial/build/hello_serial.elf
+$serial_out?=$ORIGIN/../firmware/hello_serial/build/serial.txt
+
+mach create "stm32f4_m0"
+
+# This file ships with Renode. It describes the STM32F4: CPU, flash, RAM and USARTs.
+machine LoadPlatformDescription @platforms/cpus/stm32f4.repl
+
+# Save every byte the firmware sends on USART2. "true" writes each byte straight away.
+usart2 CreateFileBackend $serial_out true
+
+sysbus LoadELF $elf
+
+# Run for a fixed amount of simulated time, so every run does the same work.
+emulation RunFor "0.1"

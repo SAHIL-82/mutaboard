@@ -1,0 +1,18 @@
+# Build outputs
+build/
+*.elf
+*.o
+*.bin
+*.map
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+
+# Manuals and datasheets are copyrighted: cite document and page, never commit
+*.pdf
+
+# macOS
+.DS_Store
